@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Оценки</h1>
+
+{% if role in ['teacher', 'admin'] %}
+<div class="card">
+    <h2>Добавить оценку</h2>
+    <form method="POST" class="row-form">
+        <select name="subject" required>
+            {% for subj in grades.keys() %}
+                <option value="{{ subj }}">{{ subj }}</option>
+            {% endfor %}
+        </select>
+        <select name="grade" required>
+            <option value="5">5</option>
+            <option value="4">4</option>
+            <option value="3">3</option>
+            <option value="2">2</option>
+        </select>
+        <input type="date" name="date">
+        <input type="text" name="comment" placeholder="Комментарий">
+        <button type="submit" class="btn primary">Добавить</button>
+    </form>
+</div>
+{% endif %}
+
+<div class="card">
+    <table class="grades-table">
+        <thead>
+            <tr>
+                <th>Предмет</th>
+                <th>Дата</th>
+                <th>Оценка</th>
+                <th>Комментарий</th>
+                {% if role in ['teacher', 'admin'] %}<th>Действие</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for subj, items in grades.items() %}
+                {% for g in items %}
+                <tr>
+                    <td>{{ subj }}</td>
+                    <td>{{ g.date }}</td>
+                    <td><span class="grade-badge grade-{{ g.grade }}">{{ g.grade }}</span></td>
+                    <td class="text-muted">{{ g.comment }}</td>
+                    {% if role in ['teacher', 'admin'] %}
+                    <td><a href="/grades/delete/{{ subj }}/{{ loop.index0 }}" class="btn danger small">Удалить</a></td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
