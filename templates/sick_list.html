@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Список болевших</h1>
+
+{% if role in ['teacher', 'admin'] %}
+<div class="card">
+    <h2>Добавить запись</h2>
+    <form method="POST" class="row-form">
+        <input type="text" name="name" placeholder="ФИО ученика" required>
+        <input type="date" name="date_from" required title="С даты">
+        <input type="date" name="date_to" required title="По дату">
+        <input type="text" name="reason" placeholder="Причина (ОРВИ и т.д.)">
+        <button type="submit" class="btn primary">Добавить</button>
+    </form>
+</div>
+{% endif %}
+
+<div class="card">
+    <table class="grades-table">
+        <thead>
+            <tr>
+                <th>ФИО</th>
+                <th>С</th>
+                <th>По</th>
+                <th>Причина</th>
+                {% if role in ['teacher', 'admin'] %}<th>Действие</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in sick %}
+            <tr>
+                <td>{{ s.name }}</td>
+                <td>{{ s.date_from }}</td>
+                <td>{{ s.date_to }}</td>
+                <td class="text-muted">{{ s.reason }}</td>
+                {% if role in ['teacher', 'admin'] %}
+                <td><a href="/sick/delete/{{ loop.index0 }}" class="btn danger small">Удалить</a></td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
