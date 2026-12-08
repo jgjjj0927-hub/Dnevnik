@@ -1,22 +1,36 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Список болевших</h1>
+<div class="page-header">
+    <h1>Болевшие</h1>
+</div>
 
 {% if role in ['teacher', 'admin'] %}
 <div class="card">
     <h2>Добавить запись</h2>
-    <form method="POST" class="row-form">
-        <input type="text" name="name" placeholder="ФИО ученика" required>
-        <input type="date" name="date_from" required title="С даты">
-        <input type="date" name="date_to" required title="По дату">
-        <input type="text" name="reason" placeholder="Причина (ОРВИ и т.д.)">
+    <form method="POST" class="form-grid">
+        <div class="input-group">
+            <label>ФИО</label>
+            <input type="text" name="name" required>
+        </div>
+        <div class="input-group">
+            <label>С</label>
+            <input type="date" name="date_from" required>
+        </div>
+        <div class="input-group">
+            <label>По</label>
+            <input type="date" name="date_to" required>
+        </div>
+        <div class="input-group">
+            <label>Причина</label>
+            <input type="text" name="reason" placeholder="ОРВИ">
+        </div>
         <button type="submit" class="btn primary">Добавить</button>
     </form>
 </div>
 {% endif %}
 
 <div class="card">
-    <table class="grades-table">
+    <table class="data-table">
         <thead>
             <tr>
                 <th>ФИО</th>
@@ -34,7 +48,11 @@
                 <td>{{ s.date_to }}</td>
                 <td class="text-muted">{{ s.reason }}</td>
                 {% if role in ['teacher', 'admin'] %}
-                <td><a href="/sick/delete/{{ loop.index0 }}" class="btn danger small">Удалить</a></td>
+                <td>
+                    <a href="/sick/delete/{{ loop.index0 }}" class="btn-icon danger" onclick="return confirm('Удалить запись?')">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </a>
+                </td>
                 {% endif %}
             </tr>
             {% endfor %}
