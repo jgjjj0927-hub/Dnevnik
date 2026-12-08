@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Привет, {{ name }}!</h1>
+
+<div class="grid-cards">
+    <div class="stat-card">
+        <h3>Средний балл</h3>
+        <div class="stat-value">{{ avg }}</div>
+    </div>
+    
+    {% if role == 'student' %}
+    <div class="stat-card">
+        <h3>Оценки за сегодня</h3>
+        {% if today_grades %}
+            <div class="grades-row">
+            {% for g in today_grades %}
+                <span class="grade-badge grade-{{ g.grade }}">{{ g.grade }}</span>
+            {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted">Нет оценок</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Последние оценки</h2>
+    <table class="grades-table">
+        <thead>
+            <tr>
+                <th>Предмет</th>
+                <th>Дата</th>
+                <th>Оценка</th>
+                <th>Комментарий</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for subj, items in grades.items() %}
+                {% for g in items[:2] %}
+                <tr>
+                    <td>{{ subj }}</td>
+                    <td>{{ g.date }}</td>
+                    <td><span class="grade-badge grade-{{ g.grade }}">{{ g.grade }}</span></td>
+                    <td class="text-muted">{{ g.comment }}</td>
+                </tr>
+                {% endfor %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
