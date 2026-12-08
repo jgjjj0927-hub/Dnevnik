@@ -4,29 +4,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Электронный дневник</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     {% if session.get('user') %}
-    <nav class="sidebar">
+    <button class="menu-toggle" id="menuToggle" title="Скрыть/показать меню">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+    </button>
+    
+    <nav class="sidebar" id="sidebar">
         <div class="user-info">
             <div class="avatar">{{ name[0] }}</div>
             <div class="user-details">
                 <span class="name">{{ name }}</span>
-                <span class="role">{{ role }} | {{ class_name }}</span>
+                <span class="role">{{ 'Учитель' if role == 'teacher' else 'Админ' }}</span>
             </div>
         </div>
         <ul class="nav-links">
-            <li><a href="/">Главная</a></li>
-            <li><a href="/grades">Оценки</a></li>
-            <li><a href="/sick">Болевшие</a></li>
-            <li><a href="/profile">Профиль</a></li>
+            <li><a href="/" class="{% if request.path == '/' %}active{% endif %}">Главная</a></li>
+            <li><a href="/sick" class="{% if request.path == '/sick' %}active{% endif %}">Болевшие</a></li>
         </ul>
         <a href="/logout" class="logout-btn">Выйти</a>
     </nav>
     {% endif %}
 
-    <main class="content {% if not session.get('user') %}full-width{% endif %}">
+    <main class="content {% if not session.get('user') %}full-width{% endif %}" id="mainContent">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 <div class="flashes">
@@ -39,5 +42,18 @@
         
         {% block content %}{% endblock %}
     </main>
+
+    <script>
+        const toggle = document.getElementById('menuToggle');
+        const sidebar = document.getElementById('sidebar');
+        const content = document.getElementById('mainContent');
+
+        if (toggle) {
+            toggle.addEventListener('click', () => {
+                sidebar.classList.toggle('hidden');
+                content.classList.toggle('expanded');
+            });
+        }
+    </script>
 </body>
 </html>
