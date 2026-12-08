@@ -1,55 +1,89 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Оценки</h1>
+<div class="page-header">
+    <div>
+        <a href="/" class="back-link">← Назад</a>
+        <h1>{{ student.name }}</h1>
+        <p class="subtitle">{{ student.class }} класс | Средний балл: <b>{{ avg }}</b></p>
+    </div>
+</div>
 
 {% if role in ['teacher', 'admin'] %}
 <div class="card">
     <h2>Добавить оценку</h2>
-    <form method="POST" class="row-form">
-        <select name="subject" required>
-            {% for subj in grades.keys() %}
-                <option value="{{ subj }}">{{ subj }}</option>
-            {% endfor %}
-        </select>
-        <select name="grade" required>
-            <option value="5">5</option>
-            <option value="4">4</option>
-            <option value="3">3</option>
-            <option value="2">2</option>
-        </select>
-        <input type="date" name="date">
-        <input type="text" name="comment" placeholder="Комментарий">
-        <button type="submit" class="btn primary">Добавить</button>
+    <form method="POST" class="form-grid">
+        <div class="input-group">
+            <label>Предмет</label>
+            <select name="subject" required>
+                <option value="Математика">Математика</option>
+                <option value="Русский язык">Русский язык</option>
+                <option value="Литература">Литература</option>
+                <option value="Физика">Физика</option>
+                <option value="Химия">Химия</option>
+                <option value="История">История</option>
+                <option value="Английский">Английский</option>
+                <option value="Информатика">Информатика</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>Оценка</label>
+            <select name="grade" required>
+                <option value="5">5</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>За что</label>
+            <select name="work_type" required>
+                {% for wt in work_types %}
+                <option value="{{ wt }}">{{ wt }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="input-group">
+            <label>Дата</label>
+            <input type="date" name="date">
+        </div>
+        <div class="input-group full-width">
+            <label>Комментарий</label>
+            <input type="text" name="comment" placeholder="Необязательно">
+        </div>
+        <button type="submit" class="btn primary mt-2">Добавить</button>
     </form>
 </div>
 {% endif %}
 
 <div class="card">
-    <table class="grades-table">
-        <thead>
-            <tr>
-                <th>Предмет</th>
-                <th>Дата</th>
-                <th>Оценка</th>
-                <th>Комментарий</th>
-                {% if role in ['teacher', 'admin'] %}<th>Действие</th>{% endif %}
-            </tr>
-        </thead>
-        <tbody>
-            {% for subj, items in grades.items() %}
-                {% for g in items %}
-                <tr>
-                    <td>{{ subj }}</td>
-                    <td>{{ g.date }}</td>
-                    <td><span class="grade-badge grade-{{ g.grade }}">{{ g.grade }}</span></td>
-                    <td class="text-muted">{{ g.comment }}</td>
+    {% for subj, items in grades.items() %}
+        {% if items %}
+        <div class="subject-block">
+            <h3 class="subject-title">{{ subj }}</h3>
+            <div class="grades-list">
+                {% for g in items|sort(attribute='date', reverse=true) %}
+                <div class="grade-item">
+                    <div class="grade-badge grade-{{ g.grade }}">{{ g.grade }}</div>
+                    <div class="grade-info">
+                        <span class="grade-date">{{ g.date }}</span>
+                        <span class="grade-type">{{ g.work_type }}</span>
+                        {% if g.comment %}<span class="grade-comment">{{ g.comment }}</span>{% endif %}
+                    </div>
                     {% if role in ['teacher', 'admin'] %}
-                    <td><a href="/grades/delete/{{ subj }}/{{ loop.index0 }}" class="btn danger small">Удалить</a></td>
+                    <div class="grade-actions">
+                        <a href="/grade/edit/{{ student.id }}/{{ subj }}/{{ g.id }}" class="btn-icon" title="Изменить">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </a>
+                        <a href="/grade/delete/{{ student.id }}/{{ subj }}/{{ g.id }}" class="btn-icon danger" title="Удалить" onclick="return confirm('Удалить оценку?')">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </a>
+                    </div>
                     {% endif %}
-                </tr>
+                </div>
                 {% endfor %}
-            {% endfor %}
-        </tbody>
-    </table>
+            </div>
+        </div>
+        {% endif %}
+    {% endfor %}
 </div>
 {% endblock %}
