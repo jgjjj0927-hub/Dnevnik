@@ -16,8 +16,11 @@ DATA_DIR = Path("data")
 DATA_DIR.mkdir(exist_ok=True)
 
 USERS_FILE = DATA_DIR / "users.json"
+STUDENTS_FILE = DATA_DIR / "students.json"
 GRADES_FILE = DATA_DIR / "grades.json"
 SICK_FILE = DATA_DIR / "sick.json"
+
+WORK_TYPES = ["Домашняя работа", "Контрольная", "Самостоятельная", "Устный ответ", "Тест", "Проект", "Диктант", "Сочинение"]
 
 # ============================================================
 # ИНИЦИАЛИЗАЦИЯ ДАННЫХ
@@ -25,54 +28,46 @@ SICK_FILE = DATA_DIR / "sick.json"
 def init_data():
     if not USERS_FILE.exists():
         users = {
-            "admin": {"password": "admin", "name": "Администратор", "role": "admin", "class": "-"},
-            "student": {"password": "123", "name": "Иванов Иван", "role": "student", "class": "9А"},
-            "teacher": {"password": "123", "name": "Петрова Мария", "role": "teacher", "class": "-"},
+            "admin": {"password": "admin", "name": "Администратор", "role": "admin"},
+            "teacher": {"password": "123", "name": "Петрова Мария", "role": "teacher"},
         }
         USERS_FILE.write_text(json.dumps(users, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    if not STUDENTS_FILE.exists():
+        students = [
+            {"id": "s1", "name": "Иванов Иван", "class": "9А"},
+            {"id": "s2", "name": "Смирнова Анна", "class": "9А"},
+            {"id": "s3", "name": "Кузнецов Дмитрий", "class": "9Б"}
+        ]
+        STUDENTS_FILE.write_text(json.dumps(students, ensure_ascii=False, indent=2), encoding="utf-8")
+
     if not GRADES_FILE.exists():
         subjects = ["Математика", "Русский язык", "Литература", "Физика", "Химия", "История", "Английский", "Информатика"]
-        grades = {}
-        for subj in subjects:
-            grades[subj] = []
-            for _ in range(random.randint(3, 8)):
-                day = (datetime.now() - timedelta(days=random.randint(0, 60))).strftime("%Y-%m-%d")
-                grades[subj].append({
-                    "date": day,
-                    "grade": random.choice([2, 3, 4, 5]),
-                    "comment": random.choice(["", "", "", "ДЗ", "Контрольная", "Устный ответ"])
-                })
-        GRADES_FILE.write_text(json.dumps({"student": grades}, ensure_ascii=False, indent=2), encoding="utf-8")
+        grades = {"s1": {}, "s2": {}, "s3": {}}
+        for sid in grades:
+            for subj in subjects:
+                grades[sid][subj] = []
+                for _ in range(random.randint(2, 5)):
+                    day = (datetime.now() - timedelta(days=random.randint(0, 30))).strftime("%Y-%m-%d")
+                    grades[sid][subj].append({
+                        "id": str(random.randint(10000, 99999)),
+                        "date": day,
+                        "grade": random.choice([2, 3, 4, 5]),
+                        "work_type": random.choice(WORK_TYPES),
+                        "comment": ""
+                    })
+        GRADES_FILE.write_text(json.dumps(grades, ensure_ascii=False, indent=2), encoding="utf-8")
 
     if not SICK_FILE.exists():
         SICK_FILE.write_text("[]", encoding="utf-8")
 
 init_data()
 
-def load_users():
-    return json.loads(USERS_FILE.read_text(encoding="utf-8"))
+def load_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
 
-def save_users(users):
-    USERS_FILE.write_text(json.dumps(users, ensure_ascii=False, indent=2), encoding="utf-8")
-
-def load_grades(username):
-    data = json.loads(GRADES_FILE.read_text(encoding="utf-8"))
-    return data.get(username, {})
-
-def save_grades(username, grades):
-    data = json.loads(GRADES_FILE.read_text(encoding="utf-8"))
-    data[username] = grades
-    GRADES_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-
-def calculate_avg(grades):
-    all_g = []
-    for items in grades.values():
-        for g in items:
-            all_g.append(g["grade"])
-    if not all_g:
-        return 0
-    return round(sum(all_g) / len(all_g), 2)
+def save_json(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 # ============================================================
 # АВТОРИЗАЦИЯ
@@ -82,12 +77,11 @@ def login():
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "").strip()
-        users = load_users()
+        users = load_json(USERS_FILE)
         if username in users and users[username]["password"] == password:
             session["user"] = username
             session["name"] = users[username]["name"]
             session["role"] = users[username]["role"]
-            session["class"] = users[username]["class"]
             return redirect(url_for("dashboard"))
         flash("Неверный логин или пароль", "error")
     return render_template("login.html")
@@ -98,101 +92,161 @@ def logout():
     return redirect(url_for("login"))
 
 # ============================================================
-# ГЛАВНАЯ (ДАШБОРД)
+# ГЛАВНАЯ (СПИСОК УЧЕНИКОВ)
 # ============================================================
 @app.route("/")
 def dashboard():
     if "user" not in session:
         return redirect(url_for("login"))
 
-    grades = load_grades(session["user"])
-    today_grades = []
+    students = load_json(STUDENTS_FILE)
+    grades = load_json(GRADES_FILE)
     
-    if session["role"] == "student":
-        today = datetime.now().strftime("%Y-%m-%d")
-        for subj, items in grades.items():
-            for g in items:
-                if g["date"] == today:
-                    today_grades.append({"subject": subj, **g})
+    # Собираем средний балл для каждого ученика
+    for s in students:
+        s_grades = grades.get(s["id"], {})
+        all_g = [g["grade"] for subj in s_grades.values() for g in subj]
+        s["avg"] = round(sum(all_g) / len(all_g), 2) if all_g else 0
 
     return render_template(
         "dashboard.html",
-        grades=grades,
-        today_grades=today_grades,
-        avg=calculate_avg(grades),
+        students=students,
         role=session["role"],
         name=session["name"],
-        class_name=session["class"],
     )
 
+@app.route("/student/add", methods=["POST"])
+def add_student():
+    if session.get("role") not in ("admin", "teacher"):
+        return redirect(url_for("dashboard"))
+    
+    name = request.form.get("name", "").strip()
+    class_name = request.form.get("class", "").strip()
+    if name and class_name:
+        students = load_json(STUDENTS_FILE)
+        students.append({"id": "s" + str(random.randint(1000, 9999)), "name": name, "class": class_name})
+        save_json(STUDENTS_FILE, students)
+        
+        # Сразу создаем пустой профиль оценок
+        grades = load_json(GRADES_FILE)
+        grades[students[-1]["id"]] = {}
+        save_json(GRADES_FILE, grades)
+        flash("Ученик добавлен", "success")
+        
+    return redirect(url_for("dashboard"))
+
+@app.route("/student/delete/<sid>")
+def delete_student(sid):
+    if session.get("role") not in ("admin", "teacher"):
+        return redirect(url_for("dashboard"))
+    
+    students = load_json(STUDENTS_FILE)
+    students = [s for s in students if s["id"] != sid]
+    save_json(STUDENTS_FILE, students)
+    
+    grades = load_json(GRADES_FILE)
+    if sid in grades:
+        del grades[sid]
+        save_json(GRADES_FILE, grades)
+        
+    flash("Ученик удален", "success")
+    return redirect(url_for("dashboard"))
+
+@app.route("/students/delete_all", methods=["POST"])
+def delete_all_students():
+    if session.get("role") not in ("admin", "teacher"):
+        return redirect(url_for("dashboard"))
+    
+    save_json(STUDENTS_FILE, [])
+    save_json(GRADES_FILE, {})
+    flash("Все ученики удалены", "success")
+    return redirect(url_for("dashboard"))
+
 # ============================================================
-# ОЦЕНКИ
+# ОЦЕНКИ УЧЕНИКА
 # ============================================================
-@app.route("/grades", methods=["GET", "POST"])
-def grades():
+@app.route("/student/<sid>", methods=["GET", "POST"])
+def student_grades(sid):
     if "user" not in session:
         return redirect(url_for("login"))
+
+    students = load_json(STUDENTS_FILE)
+    student = next((s for s in students if s["id"] == sid), None)
+    if not student:
+        return "Ученик не найден", 404
+
+    grades = load_json(GRADES_FILE)
+    s_grades = grades.get(sid, {})
 
     if request.method == "POST" and session["role"] in ("admin", "teacher"):
         subject = request.form.get("subject")
-        grade = int(request.form.get("grade"))
+        grade_val = int(request.form.get("grade"))
         date = request.form.get("date") or datetime.now().strftime("%Y-%m-%d")
+        work_type = request.form.get("work_type")
         comment = request.form.get("comment", "")
 
-        student_grades = load_grades("student")
-        if subject not in student_grades:
-            student_grades[subject] = []
-        student_grades[subject].append({"date": date, "grade": grade, "comment": comment})
-        save_grades("student", student_grades)
-        flash(f"Оценка {grade} добавлена по предмету {subject}", "success")
-        return redirect(url_for("grades"))
+        if subject not in s_grades:
+            s_grades[subject] = []
+        s_grades[subject].append({
+            "id": str(random.randint(10000, 99999)),
+            "date": date, "grade": grade_val, "work_type": work_type, "comment": comment
+        })
+        grades[sid] = s_grades
+        save_json(GRADES_FILE, grades)
+        flash("Оценка добавлена", "success")
+        return redirect(url_for("student_grades", sid=sid))
 
-    data = load_grades(session["user"]) if session["role"] == "student" else load_grades("student")
+    # Сбор статистики
+    all_g = [g["grade"] for subj in s_grades.values() for g in subj]
+    avg = round(sum(all_g) / len(all_g), 2) if all_g else 0
+
     return render_template(
         "grades.html",
-        grades=data,
-        avg=calculate_avg(data),
+        student=student,
+        grades=s_grades,
+        avg=avg,
+        work_types=WORK_TYPES,
         role=session["role"],
         name=session["name"],
-        class_name=session["class"],
     )
 
-@app.route("/grades/delete/<subject>/<int:index>")
-def delete_grade(subject, index):
+@app.route("/grade/edit/<sid>/<subject>/<gid>", methods=["GET", "POST"])
+def edit_grade(sid, subject, gid):
     if "user" not in session or session["role"] not in ("admin", "teacher"):
         return redirect(url_for("login"))
 
-    student_grades = load_grades("student")
-    if subject in student_grades and 0 <= index < len(student_grades[subject]):
-        student_grades[subject].pop(index)
-        save_grades("student", student_grades)
-        flash("Оценка удалена", "success")
-    return redirect(url_for("grades"))
+    grades = load_json(GRADES_FILE)
+    s_grades = grades.get(sid, {})
+    subj_grades = s_grades.get(subject, [])
+    grade = next((g for g in subj_grades if g["id"] == gid), None)
 
-# ============================================================
-# ПРОФИЛЬ
-# ============================================================
-@app.route("/profile", methods=["GET", "POST"])
-def profile():
-    if "user" not in session:
-        return redirect(url_for("login"))
-
-    users = load_users()
-    user = users[session["user"]]
+    if not grade:
+        return "Оценка не найдена", 404
 
     if request.method == "POST":
-        new_name = request.form.get("name", "").strip()
-        new_password = request.form.get("password", "").strip()
-        if new_name:
-            user["name"] = new_name
-            session["name"] = new_name
-        if new_password:
-            user["password"] = new_password
-        save_users(users)
-        flash("Профиль обновлён", "success")
-        return redirect(url_for("profile"))
+        grade["grade"] = int(request.form.get("grade"))
+        grade["date"] = request.form.get("date")
+        grade["work_type"] = request.form.get("work_type")
+        grade["comment"] = request.form.get("comment", "")
+        save_json(GRADES_FILE, grades)
+        flash("Оценка изменена", "success")
+        return redirect(url_for("student_grades", sid=sid))
 
-    return render_template("profile.html", user=user, role=session["role"], name=session["name"], class_name=session["class"])
+    students = load_json(STUDENTS_FILE)
+    student = next((s for s in students if s["id"] == sid), None)
+    return render_template("edit_grade.html", student=student, subject=subject, grade=grade, work_types=WORK_TYPES, role=session["role"], name=session["name"])
+
+@app.route("/grade/delete/<sid>/<subject>/<gid>")
+def delete_grade(sid, subject, gid):
+    if "user" not in session or session["role"] not in ("admin", "teacher"):
+        return redirect(url_for("login"))
+
+    grades = load_json(GRADES_FILE)
+    if sid in grades and subject in grades[sid]:
+        grades[sid][subject] = [g for g in grades[sid][subject] if g["id"] != gid]
+        save_json(GRADES_FILE, grades)
+        flash("Оценка удалена", "success")
+    return redirect(url_for("student_grades", sid=sid))
 
 # ============================================================
 # СПИСОК БОЛЕВШИХ
@@ -202,7 +256,7 @@ def sick_list():
     if "user" not in session:
         return redirect(url_for("login"))
 
-    sick = json.loads(SICK_FILE.read_text(encoding="utf-8"))
+    sick = load_json(SICK_FILE)
 
     if request.method == "POST" and session["role"] in ("admin", "teacher"):
         sick.append({
@@ -211,27 +265,24 @@ def sick_list():
             "date_to": request.form.get("date_to", ""),
             "reason": request.form.get("reason", ""),
         })
-        SICK_FILE.write_text(json.dumps(sick, ensure_ascii=False, indent=2), encoding="utf-8")
+        save_json(SICK_FILE, sick)
         flash("Запись добавлена", "success")
         return redirect(url_for("sick_list"))
 
-    return render_template("sick_list.html", sick=sick, role=session["role"], name=session["name"], class_name=session["class"])
+    return render_template("sick_list.html", sick=sick, role=session["role"], name=session["name"])
 
 @app.route("/sick/delete/<int:index>")
 def delete_sick(index):
     if "user" not in session or session["role"] not in ("admin", "teacher"):
         return redirect(url_for("login"))
 
-    sick = json.loads(SICK_FILE.read_text(encoding="utf-8"))
+    sick = load_json(SICK_FILE)
     if 0 <= index < len(sick):
         sick.pop(index)
-        SICK_FILE.write_text(json.dumps(sick, ensure_ascii=False, indent=2), encoding="utf-8")
+        save_json(SICK_FILE, sick)
         flash("Запись удалена", "success")
     return redirect(url_for("sick_list"))
 
-# ============================================================
-# ЗАПУСК
-# ============================================================
 if __name__ == "__main__":
-    print("[worm shadow] Запуск электронного дневника на http://127.0.0.1:5000")
+    print("[worm shadow] Запуск на http://127.0.0.1:5000")
     app.run(host="0.0.0.0", port=5000, debug=True)
