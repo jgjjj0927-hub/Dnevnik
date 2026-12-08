@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="login-container">
+    <h1>Вход в дневник</h1>
+    <form method="POST" action="/login" class="card-form">
+        <div class="input-group">
+            <label>Логин</label>
+            <input type="text" name="username" required placeholder="student">
+        </div>
+        <div class="input-group">
+            <label>Пароль</label>
+            <input type="password" name="password" required placeholder="123">
+        </div>
+        <button type="submit" class="btn primary">Войти</button>
+    </form>
+</div>
+{% endblock %}
