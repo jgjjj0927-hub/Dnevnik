@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Профиль</h1>
+
+<div class="card">
+    <form method="POST" class="card-form">
+        <div class="input-group">
+            <label>Имя</label>
+            <input type="text" name="name" value="{{ user.name }}" required>
+        </div>
+        <div class="input-group">
+            <label>Логин (не меняется)</label>
+            <input type="text" value="{{ session.user }}" disabled>
+        </div>
+        <div class="input-group">
+            <label>Новый пароль (оставьте пустым, если не меняете)</label>
+            <input type="password" name="password" placeholder="********">
+        </div>
+        <button type="submit" class="btn primary">Сохранить</button>
+    </form>
+</div>
+{% endblock %}
